@@ -8,7 +8,7 @@ A modern, responsive administrative dashboard engineered for narrative content m
 
 
 ## 🔗 Live Demo
-- **Live Website:** [Insert Live URL Here, e.g., https://admin.storyapp.com]
+- **Live Website:**  https://talebrim.com
 - **Deployment Platform:** [Vercel / Netlify / Cloudflare Pages]
 
 
