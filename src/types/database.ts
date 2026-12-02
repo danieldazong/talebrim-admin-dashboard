@@ -153,6 +153,7 @@ export type Database = {
       }
       app_config: {
         Row: {
+          daily_reward_ladder: number[]
           default_coins_per_episode: number
           default_free_episodes: number
           earned_coin_expiry_days: number
@@ -161,10 +162,14 @@ export type Database = {
           poster_cdn_domain: string
           rest_of_series_discount_pct: number
           social_proof: NonNullable<Json>
+          streak_saver_per_week: number
           updated_at: string
+          wait_unlock_enabled: boolean
+          wait_unlock_hours: number
         }
         ComputedFields: never
         Insert: {
+          daily_reward_ladder?: number[]
           default_coins_per_episode: number
           default_free_episodes: number
           earned_coin_expiry_days?: number
@@ -173,9 +178,13 @@ export type Database = {
           poster_cdn_domain: string
           rest_of_series_discount_pct?: number
           social_proof: NonNullable<Json>
+          streak_saver_per_week?: number
           updated_at?: string
+          wait_unlock_enabled?: boolean
+          wait_unlock_hours?: number
         }
         Update: {
+          daily_reward_ladder?: number[]
           default_coins_per_episode?: number
           default_free_episodes?: number
           earned_coin_expiry_days?: number
@@ -184,7 +193,10 @@ export type Database = {
           poster_cdn_domain?: string
           rest_of_series_discount_pct?: number
           social_proof?: NonNullable<Json>
+          streak_saver_per_week?: number
           updated_at?: string
+          wait_unlock_enabled?: boolean
+          wait_unlock_hours?: number
         }
         Relationships: []
       }
@@ -674,6 +686,34 @@ export type Database = {
           },
         ]
       }
+      daily_checkins: {
+        Row: {
+          coins: number
+          created_at: string
+          local_date: string
+          streak_day: number
+          used_streak_saver: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins: number
+          created_at?: string
+          local_date: string
+          streak_day: number
+          used_streak_saver?: boolean
+          user_id: string
+        }
+        Update: {
+          coins?: number
+          created_at?: string
+          local_date?: string
+          streak_day?: number
+          used_streak_saver?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       entitlements: {
         Row: {
           entitlement: string
@@ -1108,6 +1148,40 @@ export type Database = {
           },
         ]
       }
+      reward_tasks: {
+        Row: {
+          cadence: string
+          coins: number
+          description: string
+          is_active: boolean
+          label: string
+          rule: NonNullable<Json>
+          slug: string
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          cadence: string
+          coins: number
+          description?: string
+          is_active?: boolean
+          label: string
+          rule: NonNullable<Json>
+          slug: string
+          sort?: number
+        }
+        Update: {
+          cadence?: string
+          coins?: number
+          description?: string
+          is_active?: boolean
+          label?: string
+          rule?: NonNullable<Json>
+          slug?: string
+          sort?: number
+        }
+        Relationships: []
+      }
       series: {
         Row: {
           audio_language: string | null
@@ -1255,6 +1329,39 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      task_claims: {
+        Row: {
+          coins: number
+          created_at: string
+          period_key: string
+          task_slug: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins: number
+          created_at?: string
+          period_key: string
+          task_slug: string
+          user_id: string
+        }
+        Update: {
+          coins?: number
+          created_at?: string
+          period_key?: string
+          task_slug?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_claims_task_slug_fkey"
+            columns: ["task_slug"]
+            isOneToOne: false
+            referencedRelation: "reward_tasks"
+            referencedColumns: ["slug"]
+          },
+        ]
       }
       unlocks: {
         Row: {
@@ -1698,6 +1805,9 @@ export type Database = {
       admin_viewer_summary: { Args: { p_user_id: string }; Returns: Json }
       can_play_audio: { Args: { object_name: string }; Returns: boolean }
       can_watch_episode: { Args: { p_episode_id: string }; Returns: string }
+      claim_daily_reward: { Args: { p_timezone: string }; Returns: Json }
+      claim_task: { Args: { p_slug: string }; Returns: Json }
+      claim_wait_unlock: { Args: { p_episode_id: string }; Returns: Json }
       clerk_user_id: { Args: Record<PropertyKey, never>; Returns: string }
       coin_balance: { Args: { p_user_id: string }; Returns: Json }
       coin_history: {
@@ -1745,6 +1855,7 @@ export type Database = {
         }
         Returns: string
       }
+      daily_reward_status: { Args: { p_timezone: string }; Returns: Json }
       episode_watch_state: {
         Args: { p_episode_id: string; p_user_id: string }
         Returns: string
@@ -1804,6 +1915,19 @@ export type Database = {
         Args: { p_amount: number; p_bucket?: string; p_user_id: string }
         Returns: undefined
       }
+      task_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cadence: string
+          claimed: boolean
+          coins: number
+          description: string
+          label: string
+          progress: number
+          slug: string
+          target: number
+        }[]
+      }
       unlock_episode: {
         Args: { p_episode_id: string; p_expected_price: number }
         Returns: Json
@@ -1813,6 +1937,7 @@ export type Database = {
         Args: { p_expected_price: number; p_series_id: string }
         Returns: Json
       }
+      wait_unlock_status: { Args: { p_series_id: string }; Returns: number }
     }
     Enums: {
       book_status: "draft" | "published"

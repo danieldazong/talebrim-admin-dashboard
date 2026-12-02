@@ -40,7 +40,7 @@
 --
 -- What it seeds, every slug, title, pack and vendor id starting "rlstest":
 --   app_config for the run: 15% off the rest of a series, earned coins for 30
---     days;
+--     days, free after a wait off (drama_rewards.sql proves it on);
 --   series P, published, 20 coins an episode: 1 free; 2 to 7 locked; all
 --     live; 8 locked and scheduled for tomorrow; 9 locked, its video still
 --     processing;
@@ -164,7 +164,8 @@ begin
 
     update public.app_config
     set rest_of_series_discount_pct = 15,
-        earned_coin_expiry_days = 30
+        earned_coin_expiry_days = 30,
+        wait_unlock_enabled = false
     where id = 1;
 
     insert into public.series (id, slug, title, status, coins_per_episode, free_episode_count) values
@@ -417,7 +418,7 @@ begin
     from (select row_number() over () as ord, v.* from (values
       ('unlock_quote', 'A', 'P2 is locked: 20 coins, episode 2 of P, 160 available', $q$select q ->> 'status' || ':' || (q ->> 'price') || ':' || (q ->> 'episode_number') || ':' || ((q ->> 'series_id') = {P})::text || ':' || ((q ->> 'episode_id') = {P2})::text || ':' || (q -> 'balance' ->> 'available') from (select public.unlock_quote({P2}) as q) x$q$, 'locked:20:2:true:true:160'),
       ('unlock_quote', 'A', 'the rest of the series: 6 episodes, 120 coins, 102 with 15% off', $q$select (q -> 'rest' ->> 'episodes') || ':' || (q -> 'rest' ->> 'full_price') || ':' || (q -> 'rest' ->> 'price') from (select public.unlock_quote({P2}) as q) x$q$, '6:120:102'),
-      ('unlock_quote', 'A', 'wait is null until D06', $q$select jsonb_typeof(q -> 'wait') from (select public.unlock_quote({P2}) as q) x$q$, 'null'),
+      ('unlock_quote', 'A', 'wait is null while the wait is off', $q$select jsonb_typeof(q -> 'wait') from (select public.unlock_quote({P2}) as q) x$q$, 'null'),
       ('unlock_quote', 'A', 'A bought before: not eligible, and no first top-up pack offered', $q$select (q ->> 'first_top_up_eligible') || ':' || (select count(*) from jsonb_array_elements(q -> 'packs') pk where (pk ->> 'is_first_top_up')::boolean) from (select public.unlock_quote({P2}) as q) x$q$, 'false:0'),
       ('unlock_quote', 'A', 'the active packs only', $q$select string_agg(pk ->> 'product_id', ',' order by pk ->> 'product_id') from (select public.unlock_quote({P2}) as q) x, jsonb_array_elements(x.q -> 'packs') pk where pk ->> 'product_id' like 'rlstest%'$q$, 'rlstest_coins_100'),
       ('unlock_quote', 'A', 'a pack carries coins, never a price', $q$select pk::text from (select public.unlock_quote({P2}) as q) x, jsonb_array_elements(x.q -> 'packs') pk where pk ->> 'product_id' = 'rlstest_coins_100'$q$,
