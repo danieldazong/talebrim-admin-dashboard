@@ -155,9 +155,11 @@ export type Database = {
         Row: {
           default_coins_per_episode: number
           default_free_episodes: number
+          earned_coin_expiry_days: number
           id: number
           min_supported_app_version: string | null
           poster_cdn_domain: string
+          rest_of_series_discount_pct: number
           social_proof: NonNullable<Json>
           updated_at: string
         }
@@ -165,18 +167,22 @@ export type Database = {
         Insert: {
           default_coins_per_episode: number
           default_free_episodes: number
+          earned_coin_expiry_days?: number
           id?: number
           min_supported_app_version?: string | null
           poster_cdn_domain: string
+          rest_of_series_discount_pct?: number
           social_proof: NonNullable<Json>
           updated_at?: string
         }
         Update: {
           default_coins_per_episode?: number
           default_free_episodes?: number
+          earned_coin_expiry_days?: number
           id?: number
           min_supported_app_version?: string | null
           poster_cdn_domain?: string
+          rest_of_series_discount_pct?: number
           social_proof?: NonNullable<Json>
           updated_at?: string
         }
@@ -485,6 +491,189 @@ export type Database = {
           },
         ]
       }
+      coin_accounts: {
+        Row: {
+          auto_unlock: boolean
+          created_at: string
+          debt: number
+          first_top_up_at: string | null
+          last_timezone_change_at: string | null
+          reward_timezone: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_unlock?: boolean
+          created_at?: string
+          debt?: number
+          first_top_up_at?: string | null
+          last_timezone_change_at?: string | null
+          reward_timezone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_unlock?: boolean
+          created_at?: string
+          debt?: number
+          first_top_up_at?: string | null
+          last_timezone_change_at?: string | null
+          reward_timezone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      coin_lots: {
+        Row: {
+          bucket: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          original_amount: number
+          remaining: number
+          source: string
+          source_ref: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          original_amount: number
+          remaining: number
+          source: string
+          source_ref: string
+          user_id: string
+        }
+        Update: {
+          bucket?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          original_amount?: number
+          remaining?: number
+          source?: string
+          source_ref?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_lots_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "coin_accounts"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      coin_packs: {
+        Row: {
+          badge: string | null
+          bonus_coins: number
+          coins: number
+          created_at: string
+          is_active: boolean
+          is_first_top_up: boolean
+          product_id: string
+          sort: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge?: string | null
+          bonus_coins?: number
+          coins: number
+          created_at?: string
+          is_active?: boolean
+          is_first_top_up?: boolean
+          product_id: string
+          sort?: number
+          updated_at?: string
+        }
+        Update: {
+          badge?: string | null
+          bonus_coins?: number
+          coins?: number
+          created_at?: string
+          is_active?: boolean
+          is_first_top_up?: boolean
+          product_id?: string
+          sort?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      coin_pending_refunds: {
+        Row: {
+          received_at: string
+          source_ref: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          received_at?: string
+          source_ref: string
+          user_id: string
+        }
+        Update: {
+          received_at?: string
+          source_ref?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      coin_transactions: {
+        Row: {
+          amount: number
+          balance_after: number
+          created_at: string
+          episode_id: string | null
+          id: string
+          kind: string
+          lot_id: string | null
+          note: string | null
+          series_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          balance_after: number
+          created_at?: string
+          episode_id?: string | null
+          id?: string
+          kind: string
+          lot_id?: string | null
+          note?: string | null
+          series_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number
+          created_at?: string
+          episode_id?: string | null
+          id?: string
+          kind?: string
+          lot_id?: string | null
+          note?: string | null
+          series_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "coin_accounts"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       entitlements: {
         Row: {
           entitlement: string
@@ -595,6 +784,49 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "series_catalog"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      episode_unlocks: {
+        Row: {
+          coins_spent: number
+          created_at: string
+          episode_id: string
+          series_id: string
+          source: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins_spent?: number
+          created_at?: string
+          episode_id: string
+          series_id: string
+          source: string
+          user_id: string
+        }
+        Update: {
+          coins_spent?: number
+          created_at?: string
+          episode_id?: string
+          series_id?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episode_unlocks_episode_id_series_id_fkey"
+            columns: ["episode_id", "series_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id", "series_id"]
+          },
+          {
+            foreignKeyName: "episode_unlocks_episode_id_series_id_fkey"
+            columns: ["episode_id", "series_id"]
+            isOneToOne: false
+            referencedRelation: "episodes_catalog"
+            referencedColumns: ["id", "series_id"]
           },
         ]
       }
@@ -1454,8 +1686,34 @@ export type Database = {
       }
     }
     Functions: {
+      admin_adjust_coins: {
+        Args: {
+          p_amount: number
+          p_bucket: string
+          p_reason: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      admin_viewer_summary: { Args: { p_user_id: string }; Returns: Json }
       can_play_audio: { Args: { object_name: string }; Returns: boolean }
+      can_watch_episode: { Args: { p_episode_id: string }; Returns: string }
       clerk_user_id: { Args: Record<PropertyKey, never>; Returns: string }
+      coin_balance: { Args: { p_user_id: string }; Returns: Json }
+      coin_history: {
+        Args: { p_before?: string; p_limit?: number }
+        Returns: {
+          amount: number
+          balance_after: number
+          created_at: string
+          episode_id: string
+          id: string
+          kind: string
+          note: string
+          series_id: string
+        }[]
+      }
+      coin_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       continue_watching: {
         Args: { p_limit?: number }
         Returns: {
@@ -1468,6 +1726,30 @@ export type Database = {
           updated_at: string
         }[]
       }
+      credit_coin_purchase: {
+        Args: {
+          p_product_id: string
+          p_transaction_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      credit_coins: {
+        Args: {
+          p_amount: number
+          p_bucket: string
+          p_expires_at: string
+          p_source: string
+          p_source_ref: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      episode_watch_state: {
+        Args: { p_episode_id: string; p_user_id: string }
+        Returns: string
+      }
+      expire_earned_coins: { Args: Record<PropertyKey, never>; Returns: Json }
       has_active_plan: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       merge_guest_progress: { Args: { p_rows: Json }; Returns: Json }
@@ -1488,6 +1770,18 @@ export type Database = {
         Args: { p_book_id: string; p_chapter_ids: string[]; p_sent: boolean }
         Returns: undefined
       }
+      playback_grants: {
+        Args: { p_episode_ids: string[]; p_user_id: string }
+        Returns: {
+          access: string
+          caption_languages: string[]
+          episode_id: string
+          provider: string
+          provider_asset_id: string
+          thumbnail_seconds: number
+          video_asset_id: string
+        }[]
+      }
       reader_config: { Args: Record<PropertyKey, never>; Returns: Json }
       reader_settings: {
         Args: Record<PropertyKey, never>
@@ -1497,9 +1791,27 @@ export type Database = {
           public_cdn_domain: string
         }[]
       }
+      refund_coin_purchase: {
+        Args: { p_transaction_id: string; p_user_id: string }
+        Returns: Json
+      }
+      set_auto_unlock: { Args: { p_on: boolean }; Returns: Json }
       set_push_token: {
         Args: { p_enabled: boolean; p_platform?: string; p_token: string }
         Returns: undefined
+      }
+      spend_coins: {
+        Args: { p_amount: number; p_bucket?: string; p_user_id: string }
+        Returns: undefined
+      }
+      unlock_episode: {
+        Args: { p_episode_id: string; p_expected_price: number }
+        Returns: Json
+      }
+      unlock_quote: { Args: { p_episode_id: string }; Returns: Json }
+      unlock_rest_of_series: {
+        Args: { p_expected_price: number; p_series_id: string }
+        Returns: Json
       }
     }
     Enums: {
