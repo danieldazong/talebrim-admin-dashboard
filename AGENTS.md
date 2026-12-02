@@ -30,6 +30,20 @@ This is an **internal, desktop-web, admin-only tool**. It is not a public author
 
 ---
 
+## The micro-drama conversion
+
+Added 2026-12-02 by prompt D02 of the app repository's micro-drama series. On 2026-12-01 the owner decided that Talebrim converts from the read-and-listen app to a vertical micro-drama app (short drama series, filmed upright and watched full screen), and that this dashboard converts with it. Talebrim creates every series itself, and only its admins upload them, through this dashboard.
+
+- **The plan** is the app repository's `docs/MICRO-DRAMA-ARCHITECTURE.md`, and the build order is its `prompts/drama/`. Each prompt names the repository it works in; D03 to D15 work here, and some later ones (money, the stores, the release, the legacy removal) have parts here.
+- **The new tables and who writes them** (architecture § 9, who may do what in § 9.10): the catalogue (`series`, `episodes`, `video_assets`, `tags`, `series_tags`, `app_config`) is written by admins through this dashboard and by the video functions; the viewers' own rows (`watch_progress`, `follows`, `episode_likes`, `viewer_profiles`) by the app, under RLS; the money, reward and comment tables only through database functions and Edge Functions.
+- **The new sections** (architecture § 14.2): Series and the series editor, Episodes with bulk upload, captions and scheduling, Tags, Money, Moderation, App settings, Viewer support, and a new Home. The admin guard, team management, the shell and the public pages stay (§ 14.1), the pages with their content updated.
+- **Books and chapters stay live** under a "Legacy (read and listen)" menu group until D35 removes them (architecture § 17, stage 7). Nothing that serves them changes before then.
+- **Every new migration follows this file's existing discipline:** additive, RLS from the start, the owner's yes before `supabase db push`, a verify script that rolls back, regenerated types diffed to show additions only (in both repositories), and the three gates.
+- **The app's AGENTS.md before 2026-12-02** is now the app repository's `docs/AGENTS-READER-V1.md`. This file's citations of "the mobile app's AGENTS.md, Decisions — …" point there.
+- **Both repositories carry the tag `reader-v1-final`** (2026-12-02), this one at `cdb1838`: the read-and-listen era's last commit. This repository keeps working on `dev`.
+
+---
+
 ## Tech Stack
 
 Use the following stack:
