@@ -54,6 +54,14 @@ Added 2026-12-02 by prompt D02 of the app repository's micro-drama series. On 20
   - **Functions for signed-in viewers:** `merge_guest_progress(p_rows)` (a guest's progress at sign-in; the server's rows win) and `continue_watching(p_limit)`.
   - **Deleting an episode or a series here still works:** every key into them cascades and takes its progress, likes, counts and follows with it.
   - **Verify** with `npx supabase db query --linked -f supabase/verify/drama_viewer_rows_rls.sql` (240 checks). The app's AGENTS.md, Decisions — 2026-12-02, "D04 as built", has the full record.
+- **The money is live** (D05, migrations `20261202120324`, `20261202120332` and `20261202120338`, applied 2026-12-02 with the owner's yes). Who writes what:
+  - **Only the money functions,** each under the viewer's advisory lock (`hashtextextended('viewer:' || <Clerk id>, 0)`): `coin_accounts`, `coin_lots`, `coin_transactions`, `episode_unlocks` and `coin_pending_refunds`. Viewers read their own rows of the first four. Admins see a viewer's money only through `admin_viewer_summary()` and change it only through `admin_adjust_coins()`, which writes its own `activity_log` row: a dashboard action that calls it logs nothing more.
+  - **Admins write `coin_packs`** (D13): coins and bonus coins per store product id, never a price, and one active first top-up pack at most. Viewers read the active ones.
+  - **`app_config`** gained `rest_of_series_discount_pct` (15) and `earned_coin_expiry_days` (30), the owner's values, which D13's Money section edits. `reader_config()` is unchanged.
+  - **The lock rule** is `can_watch_episode()` for viewers and `playback_grants()` for the playback function (D09, service role).
+  - **The expiry job** `expire-earned-coins` runs `expire_earned_coins()` every hour at :15, inside the database, at most 500 viewers a run.
+  - **An episode or series someone unlocked can't be deleted** (23503): take it down instead.
+  - **Verify** with `npx supabase db query --linked -f supabase/verify/drama_coins.sql` (339 checks) and `-f supabase/verify/drama_playback_grants.sql` (60). The app's AGENTS.md, Decisions — 2026-12-02, "D05 as built", has the full record.
 
 ---
 
