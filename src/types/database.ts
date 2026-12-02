@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   graphql_public: {
     Tables: {
@@ -45,24 +45,31 @@ export type Database = {
           book_id: string | null
           chapter_id: string | null
           created_at: string
+          episode_id: string | null
           id: string
           message: string
+          series_id: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_id: string
           book_id?: string | null
           chapter_id?: string | null
           created_at?: string
+          episode_id?: string | null
           id?: string
           message: string
+          series_id?: string | null
         }
         Update: {
           actor_id?: string
           book_id?: string | null
           chapter_id?: string | null
           created_at?: string
+          episode_id?: string | null
           id?: string
           message?: string
+          series_id?: string | null
         }
         Relationships: [
           {
@@ -114,7 +121,66 @@ export type Database = {
             referencedRelation: "chapters_needing_attention"
             referencedColumns: ["chapter_id"]
           },
+          {
+            foreignKeyName: "activity_log_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series_catalog"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      app_config: {
+        Row: {
+          default_coins_per_episode: number
+          default_free_episodes: number
+          id: number
+          min_supported_app_version: string | null
+          poster_cdn_domain: string
+          social_proof: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          default_coins_per_episode: number
+          default_free_episodes: number
+          id?: number
+          min_supported_app_version?: string | null
+          poster_cdn_domain: string
+          social_proof: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          default_coins_per_episode?: number
+          default_free_episodes?: number
+          id?: number
+          min_supported_app_version?: string | null
+          poster_cdn_domain?: string
+          social_proof?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
       }
       app_settings: {
         Row: {
@@ -132,6 +198,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           accepted_audio_formats?: string[]
           accepted_script_formats?: string[]
@@ -169,6 +236,7 @@ export type Database = {
           book_id: string
           last_sent_at: string
         }
+        ComputedFields: never
         Insert: {
           book_id: string
           last_sent_at: string
@@ -221,6 +289,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author: string
           cover_file_name?: string | null
@@ -268,6 +337,7 @@ export type Database = {
           found_at: string
           sent_at: string | null
         }
+        ComputedFields: never
         Insert: {
           book_id: string
           chapter_id: string
@@ -352,6 +422,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access?: Database["public"]["Enums"]["chapter_access"]
           audio_duration_seconds?: number | null
@@ -424,6 +495,7 @@ export type Database = {
           synced_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           entitlement: string
           environment?: string | null
@@ -444,6 +516,75 @@ export type Database = {
         }
         Relationships: []
       }
+      episodes: {
+        Row: {
+          access: string
+          created_at: string
+          id: string
+          number: number
+          pending_video_asset_id: string | null
+          publish_at: string | null
+          series_id: string
+          title: string | null
+          updated_at: string
+          video_asset_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          access: string
+          created_at?: string
+          id?: string
+          number: number
+          pending_video_asset_id?: string | null
+          publish_at?: string | null
+          series_id: string
+          title?: string | null
+          updated_at?: string
+          video_asset_id?: string | null
+        }
+        Update: {
+          access?: string
+          created_at?: string
+          id?: string
+          number?: number
+          pending_video_asset_id?: string | null
+          publish_at?: string | null
+          series_id?: string
+          title?: string | null
+          updated_at?: string
+          video_asset_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episodes_pending_video_asset_id_fkey"
+            columns: ["pending_video_asset_id"]
+            isOneToOne: false
+            referencedRelation: "video_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_video_asset_id_fkey"
+            columns: ["video_asset_id"]
+            isOneToOne: false
+            referencedRelation: "video_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       library_items: {
         Row: {
           book_id: string
@@ -451,6 +592,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           book_id: string
           created_at?: string
@@ -493,6 +635,7 @@ export type Database = {
           id: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -514,6 +657,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -543,6 +687,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           audio_ms?: number | null
           book_id: string
@@ -615,6 +760,154 @@ export type Database = {
           },
         ]
       }
+      series: {
+        Row: {
+          audio_language: string | null
+          coins_per_episode: number
+          created_at: string
+          feature_rank: number | null
+          free_episode_count: number
+          id: string
+          is_dubbed: boolean
+          logline: string | null
+          maturity: Database["public"]["Enums"]["maturity"]
+          original_language: string | null
+          poster_height: number | null
+          poster_path: string | null
+          poster_width: number | null
+          production_type: string | null
+          published_at: string | null
+          release_status: string
+          slug: string
+          status: Database["public"]["Enums"]["book_status"]
+          synopsis: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audio_language?: string | null
+          coins_per_episode: number
+          created_at?: string
+          feature_rank?: number | null
+          free_episode_count: number
+          id?: string
+          is_dubbed?: boolean
+          logline?: string | null
+          maturity?: Database["public"]["Enums"]["maturity"]
+          original_language?: string | null
+          poster_height?: number | null
+          poster_path?: string | null
+          poster_width?: number | null
+          production_type?: string | null
+          published_at?: string | null
+          release_status?: string
+          slug: string
+          status?: Database["public"]["Enums"]["book_status"]
+          synopsis?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          audio_language?: string | null
+          coins_per_episode?: number
+          created_at?: string
+          feature_rank?: number | null
+          free_episode_count?: number
+          id?: string
+          is_dubbed?: boolean
+          logline?: string | null
+          maturity?: Database["public"]["Enums"]["maturity"]
+          original_language?: string | null
+          poster_height?: number | null
+          poster_path?: string | null
+          poster_width?: number | null
+          production_type?: string | null
+          published_at?: string | null
+          release_status?: string
+          slug?: string
+          status?: Database["public"]["Enums"]["book_status"]
+          synopsis?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      series_tags: {
+        Row: {
+          position: number
+          series_id: string
+          tag_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          position: number
+          series_id: string
+          tag_id: string
+        }
+        Update: {
+          position?: number
+          series_id?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "series_tags_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "series_tags_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "series_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tags: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          kind: string
+          label: string
+          slug: string
+          sort: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          kind: string
+          label: string
+          slug: string
+          sort?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          kind?: string
+          label?: string
+          slug?: string
+          sort?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       unlocks: {
         Row: {
           chapter_id: string
@@ -623,6 +916,7 @@ export type Database = {
           source: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           chapter_id: string
           created_at?: string
@@ -668,6 +962,67 @@ export type Database = {
           },
         ]
       }
+      video_assets: {
+        Row: {
+          caption_languages: string[]
+          created_at: string
+          created_by: string | null
+          delete_after: string | null
+          download_status: string
+          duration_seconds: number | null
+          error_reason: string | null
+          height: number | null
+          id: string
+          provider: string
+          provider_asset_id: string
+          provider_playback_id: string | null
+          size_bytes: number | null
+          status: string
+          thumbnail_seconds: number
+          updated_at: string
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          caption_languages?: string[]
+          created_at?: string
+          created_by?: string | null
+          delete_after?: string | null
+          download_status?: string
+          duration_seconds?: number | null
+          error_reason?: string | null
+          height?: number | null
+          id?: string
+          provider: string
+          provider_asset_id: string
+          provider_playback_id?: string | null
+          size_bytes?: number | null
+          status?: string
+          thumbnail_seconds?: number
+          updated_at?: string
+          width?: number | null
+        }
+        Update: {
+          caption_languages?: string[]
+          created_at?: string
+          created_by?: string | null
+          delete_after?: string | null
+          download_status?: string
+          duration_seconds?: number | null
+          error_reason?: string | null
+          height?: number | null
+          id?: string
+          provider?: string
+          provider_asset_id?: string
+          provider_playback_id?: string | null
+          size_bytes?: number | null
+          status?: string
+          thumbnail_seconds?: number
+          updated_at?: string
+          width?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       books_catalog: {
@@ -693,6 +1048,7 @@ export type Database = {
           total_duration_seconds: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       chapters_catalog: {
@@ -713,6 +1069,7 @@ export type Database = {
           title: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "chapters_book_id_fkey"
@@ -758,6 +1115,7 @@ export type Database = {
           title: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           access?: Database["public"]["Enums"]["chapter_access"] | null
           audio_duration_seconds?: number | null
@@ -831,16 +1189,75 @@ export type Database = {
           chapter_title: string | null
           missing: string | null
         }
+        ComputedFields: never
+        Relationships: []
+      }
+      episodes_catalog: {
+        Row: {
+          access: string | null
+          duration_seconds: number | null
+          has_captions: boolean | null
+          id: string | null
+          number: number | null
+          published_at: string | null
+          series_id: string | null
+          thumbnail_seconds: number | null
+          title: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "episodes_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      series_catalog: {
+        Row: {
+          audio_language: string | null
+          coins_per_episode: number | null
+          created_at: string | null
+          episode_count: number | null
+          feature_rank: number | null
+          free_episode_count: number | null
+          id: string | null
+          is_dubbed: boolean | null
+          latest_episode_at: string | null
+          logline: string | null
+          maturity: Database["public"]["Enums"]["maturity"] | null
+          original_language: string | null
+          poster_height: number | null
+          poster_path: string | null
+          poster_width: number | null
+          published_at: string | null
+          release_status: string | null
+          slug: string | null
+          synopsis: string | null
+          tags: Json | null
+          title: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
       can_play_audio: { Args: { object_name: string }; Returns: boolean }
-      clerk_user_id: { Args: never; Returns: string }
-      has_active_plan: { Args: never; Returns: boolean }
-      is_admin: { Args: never; Returns: boolean }
+      clerk_user_id: { Args: Record<PropertyKey, never>; Returns: string }
+      has_active_plan: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       notify_due_books: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           book_id: string
           chapters: Json
@@ -848,13 +1265,17 @@ export type Database = {
           tokens: string[]
         }[]
       }
-      notify_find_new_chapters: { Args: never; Returns: number }
+      notify_find_new_chapters: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       notify_mark_sent: {
         Args: { p_book_id: string; p_chapter_ids: string[]; p_sent: boolean }
         Returns: undefined
       }
+      reader_config: { Args: Record<PropertyKey, never>; Returns: Json }
       reader_settings: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           default_chapter_access: Database["public"]["Enums"]["chapter_access"]
           free_chapters_at_start: number
