@@ -47,6 +47,13 @@ Added 2026-12-02 by prompt D02 of the app repository's micro-drama series. On 20
   - **Admins, to Storage:** the public `posters` bucket (WebP only, 2 MB, a new `<seriesId>/<uuid>.webp` path every time, a one-year `Cache-Control`).
   - **Viewers and guests read only** `series_catalog`, `episodes_catalog` (the one definition of a live episode) and `reader_config()`. A write that changes what they see sends `catalog_changed` on the private Realtime topic `drama_catalog`; the legacy `catalog` topic is untouched.
   - **Verify** with `npx supabase db query --linked -f supabase/verify/drama_catalog_rls.sql` (379 checks; its broadcast checks say `none live` when today's `realtime.messages` partition is missing). The app's AGENTS.md, Decisions — 2026-12-02, "D03 as built", has the full record.
+- **The viewer rows are live** (D04, migrations `20261202092039` and `20261202092047`, applied 2026-12-02 with the owner's yes). Who writes what:
+  - **Viewers, through the app, their own rows only** (`user_id = auth.jwt() ->> 'sub'`, which every `user_id` defaults to; no `is_admin()` branch, so an admin sees none of them here; `anon` holds nothing): `watch_progress` and `follows` (My List) select, insert, update and delete; `viewer_profiles` select, insert and update; `episode_likes` select, insert (a live episode only, a row in `episodes_catalog`) and delete. A `series_id` copied beside an `episode_id` is checked by a key on the pair against `episodes (id, series_id)`.
+  - **The server's clock, never the phone's:** `watch_progress_set_clock` sets `updated_at` to `clock_timestamp()` on every write and keeps `created_at` as the first write's time, for every role.
+  - **Only the trigger:** `episode_like_counts`, one count per liked episode (`episode_likes_count`, security definer). Admins read it; viewers and guests read `episodes_catalog.like_count`, the view's new tenth column. A like never touches `episodes`, so it sends no catalogue broadcast.
+  - **Functions for signed-in viewers:** `merge_guest_progress(p_rows)` (a guest's progress at sign-in; the server's rows win) and `continue_watching(p_limit)`.
+  - **Deleting an episode or a series here still works:** every key into them cascades and takes its progress, likes, counts and follows with it.
+  - **Verify** with `npx supabase db query --linked -f supabase/verify/drama_viewer_rows_rls.sql` (240 checks). The app's AGENTS.md, Decisions — 2026-12-02, "D04 as built", has the full record.
 
 ---
 

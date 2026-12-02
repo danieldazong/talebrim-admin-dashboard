@@ -516,6 +516,88 @@ export type Database = {
         }
         Relationships: []
       }
+      episode_like_counts: {
+        Row: {
+          episode_id: string
+          like_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          episode_id: string
+          like_count?: number
+        }
+        Update: {
+          episode_id?: string
+          like_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episode_like_counts_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: true
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episode_like_counts_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: true
+            referencedRelation: "episodes_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      episode_likes: {
+        Row: {
+          created_at: string
+          episode_id: string
+          series_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          episode_id: string
+          series_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          episode_id?: string
+          series_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episode_likes_episode_id_series_id_fkey"
+            columns: ["episode_id", "series_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id", "series_id"]
+          },
+          {
+            foreignKeyName: "episode_likes_episode_id_series_id_fkey"
+            columns: ["episode_id", "series_id"]
+            isOneToOne: false
+            referencedRelation: "episodes_catalog"
+            referencedColumns: ["id", "series_id"]
+          },
+          {
+            foreignKeyName: "episode_likes_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episode_likes_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       episodes: {
         Row: {
           access: string
@@ -581,6 +663,40 @@ export type Database = {
             columns: ["video_asset_id"]
             isOneToOne: false
             referencedRelation: "video_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      follows: {
+        Row: {
+          created_at: string
+          series_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          series_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          series_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follows_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follows_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series_catalog"
             referencedColumns: ["id"]
           },
         ]
@@ -1023,6 +1139,91 @@ export type Database = {
         }
         Relationships: []
       }
+      viewer_profiles: {
+        Row: {
+          created_at: string
+          taste_tag_ids: string[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          taste_tag_ids?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          taste_tag_ids?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      watch_progress: {
+        Row: {
+          completed: boolean
+          created_at: string
+          duration_seconds: number | null
+          episode_id: string
+          position_seconds: number
+          series_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          duration_seconds?: number | null
+          episode_id: string
+          position_seconds: number
+          series_id: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          duration_seconds?: number | null
+          episode_id?: string
+          position_seconds?: number
+          series_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "watch_progress_episode_id_series_id_fkey"
+            columns: ["episode_id", "series_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id", "series_id"]
+          },
+          {
+            foreignKeyName: "watch_progress_episode_id_series_id_fkey"
+            columns: ["episode_id", "series_id"]
+            isOneToOne: false
+            referencedRelation: "episodes_catalog"
+            referencedColumns: ["id", "series_id"]
+          },
+          {
+            foreignKeyName: "watch_progress_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "watch_progress_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       books_catalog: {
@@ -1198,6 +1399,7 @@ export type Database = {
           duration_seconds: number | null
           has_captions: boolean | null
           id: string | null
+          like_count: number | null
           number: number | null
           published_at: string | null
           series_id: string | null
@@ -1254,8 +1456,21 @@ export type Database = {
     Functions: {
       can_play_audio: { Args: { object_name: string }; Returns: boolean }
       clerk_user_id: { Args: Record<PropertyKey, never>; Returns: string }
+      continue_watching: {
+        Args: { p_limit?: number }
+        Returns: {
+          episode_id: string
+          episode_number: number
+          last_episode_id: string
+          last_episode_number: number
+          position_seconds: number
+          series_id: string
+          updated_at: string
+        }[]
+      }
       has_active_plan: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      merge_guest_progress: { Args: { p_rows: Json }; Returns: Json }
       notify_due_books: {
         Args: Record<PropertyKey, never>
         Returns: {
