@@ -56,6 +56,15 @@ const TICKET_TTL_MS = 24 * 60 * 60_000;
  * for exactly this, a message the reader sees as a notification.
  */
 const PRIORITY = "high";
+/**
+ * The phone's default notification sound, so an iPhone's banner makes one as an
+ * Android phone's "chapter-alerts" channel does (2026-10-06, at the owner's
+ * request: without it an iPhone showed a silent banner). Expo's API: `sound`
+ * is iOS only, "default" plays the default sound and leaving it out plays
+ * none. Android ignores it, because a channel sets its sound there. The app
+ * already asks iOS for the sound permission (`lib/push.ts`).
+ */
+const SOUND = "default";
 
 type Chapter = { id: string; number: number; title: string | null };
 type DueBook = { book_id: string; title: string | null; chapters: Chapter[] | null; tokens: string[] };
@@ -212,6 +221,7 @@ async function sendBook(db: SupabaseClient, accessToken: string, book: DueBook, 
       data: { book_id: book.book_id },
       channelId: CHANNEL_ID,
       priority: PRIORITY,
+      sound: SOUND,
     }));
     try {
       const results = await expoPost<Ticket[]>(EXPO_SEND_URL, accessToken, messages);

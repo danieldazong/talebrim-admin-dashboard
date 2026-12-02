@@ -1,8 +1,10 @@
 -- Verification for the mobile app's new-chapter alerts (migrations
--- 20260928120000 and 20260930130000): push_tokens and set_push_token(), the
--- three server-only tables, and the notify-new-chapters job's SQL steps.
--- Since 20260930130000 a book is due as soon as it has an unannounced
--- chapter: no quiet wait, no 24-hour cap.
+-- 20260928120000, 20260930130000 and 20261006190000): push_tokens and
+-- set_push_token(), the three server-only tables, and the
+-- notify-new-chapters job's SQL steps. Since 20260930130000 a book is due as
+-- soon as it has an unannounced chapter: no quiet wait, no 24-hour cap. Since
+-- 20261006190000 a phone's platform (android or ios) is recorded, and the
+-- function still answers a call made with two arguments.
 --
 -- Run against the linked project:
 --   npx supabase db query --linked -f supabase/verify/new_chapter_alerts_rls.sql
@@ -18,8 +20,10 @@
 -- runs as the migration owner, to set up a state for the next check.
 --
 -- Expected outcomes: "rows=N" for a statement that runs, or "error <sqlstate>"
--- for one that must be refused: 42501 (insufficient privilege or RLS) or
--- 22023 (set_push_token refusing something that isn't an Expo push token).
+-- for one that must be refused: 42501 (insufficient privilege or RLS),
+-- 22023 (set_push_token refusing something that isn't an Expo push token or a
+-- known platform) or 23514 (the table's own check refusing an unknown
+-- platform).
 
 create temp table alerts_results (
   n int,
@@ -98,6 +102,24 @@ begin
         ('push_tokens', 'owner', 'the phone has one row, B''s', 'select count(*) from public.push_tokens where token = {phone} and user_id = {b}', 'rows=1'),
         ('push_tokens', 'A', 'releases the phone, whoever holds it', 'select count(*) from (select public.set_push_token({phone}, false)) s', 'rows=1'),
         ('push_tokens', 'owner', 'the phone has no row', 'select count(*) from public.push_tokens where token = {phone}', 'rows=0'),
+
+        -- The platform label (20261006190000). The phone is registered and
+        -- released again, so the checks after this block start as before.
+        ('push_tokens', 'A', 'registers the phone as an iPhone', 'select count(*) from (select public.set_push_token({phone}, true, ''ios'')) s', 'rows=1'),
+        ('push_tokens', 'owner', 'the row says ios', 'select count(*) from public.push_tokens where token = {phone} and user_id = {a} and platform = ''ios''', 'rows=1'),
+        ('push_tokens', 'B', 'takes the phone on Android: the account and the label both move', 'select count(*) from (select public.set_push_token({phone}, true, ''android'')) s', 'rows=1'),
+        ('push_tokens', 'owner', 'the row is B''s and says android', 'select count(*) from public.push_tokens where token = {phone} and user_id = {b} and platform = ''android''', 'rows=1'),
+        ('push_tokens', 'B', 'registers it again as an iPhone, and the label follows', 'select count(*) from (select public.set_push_token({phone}, true, ''ios'')) s', 'rows=1'),
+        ('push_tokens', 'owner', 'the row says ios again', 'select count(*) from public.push_tokens where token = {phone} and user_id = {b} and platform = ''ios''', 'rows=1'),
+        ('push_tokens', 'B', 'an older build, which sends two arguments, still registers it, as android', 'select count(*) from (select public.set_push_token({phone}, true)) s', 'rows=1'),
+        ('push_tokens', 'owner', 'two arguments mean android', 'select count(*) from public.push_tokens where token = {phone} and platform = ''android''', 'rows=1'),
+        ('push_tokens', 'B', 'is refused a platform it doesn''t know', 'select count(*) from (select public.set_push_token({phone}, true, ''windows'')) s', 'error 22023'),
+        ('push_tokens', 'B', 'is refused a null platform', 'select count(*) from (select public.set_push_token({phone}, true, null)) s', 'error 22023'),
+        ('push_tokens', 'owner', 'the table itself refuses an unknown platform', 'insert into public.push_tokens (user_id, token, platform) values ({b}, ''ExponentPushToken[rlstest-direct-os]'', ''windows'')', 'error 23514'),
+        ('push_tokens', 'anon', 'cannot call the three-argument function either', 'select count(*) from (select public.set_push_token({phone}, true, ''ios'')) s', 'error 42501'),
+        ('push_tokens', 'B', 'releases the phone with two arguments, as before', 'select count(*) from (select public.set_push_token({phone}, false)) s', 'rows=1'),
+        ('push_tokens', 'owner', 'the phone has no row again', 'select count(*) from public.push_tokens where token = {phone}', 'rows=0'),
+
         ('push_tokens', 'B', 'keeps its own phone', 'select count(*) from public.push_tokens', 'rows=1'),
         ('push_tokens', 'anon', 'reads nothing', 'select count(*) from public.push_tokens', 'error 42501'),
         ('push_tokens', 'anon', 'cannot call set_push_token', 'select count(*) from (select public.set_push_token({phone}, true)) s', 'error 42501'),
@@ -149,6 +171,7 @@ begin
       stmt := replace(stmt, '{bp}', quote_literal(bp));
       stmt := replace(stmt, '{dc}', coalesce(quote_literal(dc), 'null'));
       stmt := replace(stmt, '{b}', quote_literal(reader_b));
+      stmt := replace(stmt, '{a}', quote_literal(reader_a));
 
       perform set_config('request.jwt.claims', case t.caller
         when 'A' then json_build_object('sub', reader_a, 'role', 'authenticated')::text
