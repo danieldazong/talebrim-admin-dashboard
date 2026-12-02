@@ -390,6 +390,12 @@ deno_version = 2
 [functions.notify-new-chapters]
 verify_jwt = false
 
+# The micro-drama app's new-episode alerts (its prompt D07). Called by pg_cron
+# with the same shared secret, never with a user's token, so the platform's JWT
+# check is off and the function checks the secret itself.
+[functions.notify-new-episodes]
+verify_jwt = false
+
 # The mobile app's account deletion. Called with the reader's Clerk session
 # token, which the platform's check can't verify (it isn't a Supabase token),
 # so the function verifies it itself, against Clerk's JWKS.

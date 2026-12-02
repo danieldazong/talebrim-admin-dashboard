@@ -745,6 +745,43 @@ export type Database = {
         }
         Relationships: []
       }
+      episode_alerts: {
+        Row: {
+          episode_id: string
+          found_at: string
+          sent_at: string | null
+          series_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          episode_id: string
+          found_at?: string
+          sent_at?: string | null
+          series_id: string
+        }
+        Update: {
+          episode_id?: string
+          found_at?: string
+          sent_at?: string | null
+          series_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episode_alerts_episode_id_series_id_fkey"
+            columns: ["episode_id", "series_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id", "series_id"]
+          },
+          {
+            foreignKeyName: "episode_alerts_episode_id_series_id_fkey"
+            columns: ["episode_id", "series_id"]
+            isOneToOne: false
+            referencedRelation: "episodes_catalog"
+            referencedColumns: ["id", "series_id"]
+          },
+        ]
+      }
       episode_like_counts: {
         Row: {
           episode_id: string
@@ -1254,6 +1291,86 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      series_alerts: {
+        Row: {
+          last_sent_at: string
+          series_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_sent_at: string
+          series_id: string
+        }
+        Update: {
+          last_sent_at?: string
+          series_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "series_alerts_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: true
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "series_alerts_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: true
+            referencedRelation: "series_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      series_stats: {
+        Row: {
+          completions_7d: number
+          follows_total: number
+          rank_24h: number | null
+          rank_in_main_tag_24h: number | null
+          series_id: string
+          updated_at: string
+          viewers_24h: number
+          viewers_7d: number
+        }
+        ComputedFields: never
+        Insert: {
+          completions_7d?: number
+          follows_total?: number
+          rank_24h?: number | null
+          rank_in_main_tag_24h?: number | null
+          series_id: string
+          updated_at?: string
+          viewers_24h?: number
+          viewers_7d?: number
+        }
+        Update: {
+          completions_7d?: number
+          follows_total?: number
+          rank_24h?: number | null
+          rank_in_main_tag_24h?: number | null
+          series_id?: string
+          updated_at?: string
+          viewers_24h?: number
+          viewers_7d?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "series_stats_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: true
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "series_stats_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: true
+            referencedRelation: "series_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       series_tags: {
         Row: {
@@ -1824,6 +1941,10 @@ export type Database = {
         }[]
       }
       coin_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      compute_series_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       continue_watching: {
         Args: { p_limit?: number }
         Returns: {
@@ -1873,9 +1994,26 @@ export type Database = {
           tokens: string[]
         }[]
       }
+      notify_due_series: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          episodes: Json
+          series_id: string
+          title: string
+          tokens: string[]
+        }[]
+      }
       notify_find_new_chapters: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      notify_find_new_episodes: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      notify_mark_episodes_sent: {
+        Args: { p_episode_ids: string[]; p_sent: boolean; p_series_id: string }
+        Returns: undefined
       }
       notify_mark_sent: {
         Args: { p_book_id: string; p_chapter_ids: string[]; p_sent: boolean }
