@@ -62,6 +62,13 @@ Added 2026-12-02 by prompt D02 of the app repository's micro-drama series. On 20
   - **The expiry job** `expire-earned-coins` runs `expire_earned_coins()` every hour at :15, inside the database, at most 500 viewers a run.
   - **An episode or series someone unlocked can't be deleted** (23503): take it down instead.
   - **Verify** with `npx supabase db query --linked -f supabase/verify/drama_coins.sql` (339 checks) and `-f supabase/verify/drama_playback_grants.sql` (60). The app's AGENTS.md, Decisions — 2026-12-02, "D05 as built", has the full record.
+- **The rewards are live** (D06, migration `20261202155214`, applied 2026-12-02 with the owner's yes). Who writes what:
+  - **Admins write `reward_tasks`** (D13): label, description, coins, cadence (`once`, `daily`), rule, order, on or off. `rule` is exactly `{"type", "count"}`, its type `follows` or `episodes_finished`: the check refuses anything else (23514), so no task can pay for notifications, tracking, sharing or a rating. A task starts off, and one somebody claimed can't be deleted or renamed (23503): turn it off. Viewers read the active ones. Nothing is seeded.
+  - **Only the reward functions,** each under the viewer's lock: `daily_checkins`, `task_claims`, and the `wait` rows of `episode_unlocks`. Viewers read their own rows; there is no `is_admin()` branch. Their coins are earned lots in D05's ledger, through `credit_coins()`.
+  - **`app_config`** gained `daily_reward_ladder` (10, 15, 15, 20, 20, 25, 35), `streak_saver_per_week` (1), `wait_unlock_enabled` (true) and `wait_unlock_hours` (24), the owner's values, which D13's Money section edits. A change reaches later claims and lots only, except `wait_unlock_hours`, which reaches the waits already running. `reader_config()` is unchanged.
+  - **A watching task** (`episodes_finished`) counts only episodes the viewer could open, and pays at most `floor(sum(daily_reward_ladder) / 14)`, 10 today, whatever coins an admin typed. The cap is per task. A changed cadence opens a task again to viewers who claimed it.
+  - **The viewers' functions:** `daily_reward_status(p_timezone)`, `claim_daily_reward(p_timezone)`, `task_status()`, `claim_task(p_slug)`, `wait_unlock_status(p_series_id)`, `claim_wait_unlock(p_episode_id)`. `unlock_quote()`'s `wait` is null while the wait is off, else `{"seconds_left", "hours"}`.
+  - **Verify** with `npx supabase db query --linked -f supabase/verify/drama_rewards.sql` (385 checks; it won't start in the two minutes before 00:00 or 10:00 UTC). The app's AGENTS.md, Decisions — 2026-12-02, "D06 as built", has the full record.
 
 ---
 
