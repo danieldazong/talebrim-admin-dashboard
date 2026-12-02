@@ -1,5 +1,6 @@
--- Verification for the micro-drama comments and account deletion (migration
--- 20261202194354; the mobile app's prompt D08; architecture § 9.7, § 9.10,
+-- Verification for the micro-drama comments and account deletion (migrations
+-- 20261202194354, and 20261202204141, which fixed a wording in its log; the
+-- mobile app's prompt D08; architecture § 9.7, § 9.10,
 -- § 10.7, § 12.6): the six comment tables, the viewers' and the admins'
 -- functions, the filter, the counts, app_config's five comment columns,
 -- comments_enabled in reader_config(), comment_count in episodes_catalog, and
@@ -749,7 +750,7 @@ begin
       ('admin_viewer_comments', 'admin', 'an id that isn''t a Clerk id is refused', $q$select count(*) from public.admin_viewer_comments('nobody')$q$, 'error 22023'),
       ('admin_viewer_comments', 'admin', 'and a cursor that isn''t one', $q$select count(*) from public.admin_viewer_comments({M}, 'x')$q$, 'error 22023'),
       ('activity_log', 'owner', 'one row per decision (4), restore (3) and lift (1), by the admin', $q$select count(*) from public.activity_log where actor_id = {ADMIN}$q$, '8'),
-      ('activity_log', 'owner', 'what they say', $q$select string_agg(message, ' | ' order by message collate "C") from public.activity_log where actor_id = {ADMIN}$q$, 'A viewer''s suspension from commenting was lifted | rlstest P, episode 6 — comment kept | rlstest P, episode 6 — comment removed | rlstest P, episode 6 — comment removed, its author suspended from commenting for 1 days | rlstest P, episode 6 — comment removed, its author suspended from commenting for 7 days | rlstest P, episode 6 — comment restored | rlstest P, episode 6 — comment restored | rlstest P, episode 6 — comment restored'),
+      ('activity_log', 'owner', 'what they say', $q$select string_agg(message, ' | ' order by message collate "C") from public.activity_log where actor_id = {ADMIN}$q$, 'A viewer''s suspension from commenting was lifted | rlstest P, episode 6 — comment kept | rlstest P, episode 6 — comment removed | rlstest P, episode 6 — comment removed, its author suspended from commenting for 1 day | rlstest P, episode 6 — comment removed, its author suspended from commenting for 7 days | rlstest P, episode 6 — comment restored | rlstest P, episode 6 — comment restored | rlstest P, episode 6 — comment restored'),
       ('activity_log', 'owner', 'no viewer''s id and no comment''s text', $q$select count(*) from public.activity_log where actor_id = {ADMIN} and message ~ 'user_|m[1-6]'$q$, '0'),
       ('activity_log', 'owner', 'each names its series and episode, the lift neither', $q$select count(*) filter (where series_id = {SP} and episode_id = {P6}) || ':' || count(*) filter (where series_id is null and episode_id is null) from public.activity_log where actor_id = {ADMIN}$q$, '7:1')
     ) as v(tbl, caller, check_name, sql, expected)) x;
