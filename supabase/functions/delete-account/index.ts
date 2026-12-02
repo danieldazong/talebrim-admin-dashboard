@@ -14,8 +14,14 @@
 //      and nothing is deleted: admin accounts are deleted from the dashboard.
 //   2. With the project's own secret key: the push_tickets of this account's
 //      push tokens, then its push_tokens, reading_positions, library_items,
-//      unlocks and entitlements rows. Those six tables hold everything keyed
-//      to a reader. Any failure: 500, and the Clerk user is left alone.
+//      unlocks and entitlements rows. Then every micro-drama row, in one
+//      transaction, through the database's delete_viewer_rows() (the mobile
+//      app's prompt D08): watch_progress, follows, episode_likes,
+//      viewer_profiles, comments (with the replies under them), comment_likes,
+//      comment_reports, commenters, viewer_blocks (both ways), episode_unlocks,
+//      coin_accounts, coin_lots, coin_transactions, coin_pending_refunds,
+//      daily_checkins and task_claims. Any failure: 500, and the Clerk user is
+//      left alone.
 //   3. The reader's RevenueCat customer (the mobile app's prompt 22a), so no
 //      record of their purchases stays behind the account. A 404 counts as
 //      done. Anything else: 502, and the reader can still retry. It doesn't
@@ -52,13 +58,35 @@ const USER_ID = /^user_[A-Za-z0-9]+$/;
 const CLOCK_TOLERANCE_SECONDS = 5;
 
 /**
- * Each reader table, by its account column. push_tickets has none: it goes by
+ * Each read-and-listen table, by its account column. push_tickets has none: it goes by
  * token, first. entitlements is the server's copy of the reader's plan
  * (prompt 22a).
  */
 const READER_TABLES = ["push_tokens", "reading_positions", "library_items", "unlocks", "entitlements"] as const;
 
-type Counts = {
+/**
+ * Each micro-drama table delete_viewer_rows() clears, and a key of its answer.
+ * A table added there is added here too.
+ */
+type ViewerTable =
+  | "watch_progress"
+  | "follows"
+  | "episode_likes"
+  | "viewer_profiles"
+  | "comments"
+  | "comment_likes"
+  | "comment_reports"
+  | "commenters"
+  | "viewer_blocks"
+  | "episode_unlocks"
+  | "coin_accounts"
+  | "coin_lots"
+  | "coin_transactions"
+  | "coin_pending_refunds"
+  | "daily_checkins"
+  | "task_claims";
+
+type Counts = Record<ViewerTable, number> & {
   push_tickets: number;
   push_tokens: number;
   reading_positions: number;
@@ -73,7 +101,9 @@ type Counts = {
   clerk_user: "deleted" | "already_gone";
 };
 
-type RowCounts = Omit<Counts, "revenuecat_customer" | "posthog_person" | "clerk_user">;
+type ReaderCounts = Record<"push_tickets" | (typeof READER_TABLES)[number], number>;
+
+type RowCounts = ReaderCounts & Record<ViewerTable, number>;
 
 type PostHog = { host: string; projectId: string; apiKey: string };
 
@@ -121,8 +151,8 @@ function isAdmin(claims: JWTPayload): boolean {
   return typeof metadata === "object" && metadata !== null && (metadata as { role?: unknown }).role === "admin";
 }
 
-/** Step 2: every row keyed to the account, its plan's row included. Throws on the first failure. */
-async function deleteRows(db: SupabaseClient, userId: string): Promise<RowCounts> {
+/** Step 2: the read-and-listen rows and the plan's row. Throws on the first failure. */
+async function deleteRows(db: SupabaseClient, userId: string): Promise<ReaderCounts> {
   const { data: tokens, error } = await db.from("push_tokens").select("token").eq("user_id", userId);
   if (error) throw error;
 
@@ -148,6 +178,16 @@ async function deleteRows(db: SupabaseClient, userId: string): Promise<RowCounts
     counts[table] = deleted.count ?? 0;
   }
   return counts;
+}
+
+/**
+ * Step 2, the micro-drama rows: one transaction under the viewer's locks, so no
+ * coin or comment function runs half-way through. Throws when it fails.
+ */
+async function deleteViewerRows(db: SupabaseClient, userId: string): Promise<Record<ViewerTable, number>> {
+  const { data, error } = await db.rpc("delete_viewer_rows", { p_user_id: userId });
+  if (error) throw error;
+  return data as Record<ViewerTable, number>;
 }
 
 /**
@@ -224,7 +264,7 @@ Deno.serve(async (request) => {
 
   let rows: RowCounts;
   try {
-    rows = await deleteRows(db, userId);
+    rows = { ...(await deleteRows(db, userId)), ...(await deleteViewerRows(db, userId)) };
   } catch (error) {
     // A Postgres error code, never its message, which can quote a value.
     console.error("[delete-account] deleting rows failed:", (error as { code?: string }).code ?? "unknown");

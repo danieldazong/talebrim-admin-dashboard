@@ -302,7 +302,7 @@ begin
       ('app_config', 'owner', 'and back to the run''s 15', $q$update public.app_config set rest_of_series_discount_pct = 15 where id = 1$q$, 'rows=1'),
       ('app_config', 'admin', 'the admin reads both (D13''s Money section)', $q$select rest_of_series_discount_pct || ':' || earned_coin_expiry_days from public.app_config where id = 1$q$, '15:30'),
       ('app_config', 'A', 'a viewer reads neither', $q$select count(*) from public.app_config$q$, '0'),
-      ('reader_config', 'anon', 'reader_config() keeps D03''s four keys (step 13)', $q$select string_agg(k, ',' order by k) from jsonb_object_keys(public.reader_config()) as k$q$, 'default_coins_per_episode,min_supported_app_version,poster_cdn_domain,social_proof'),
+      ('reader_config', 'anon', 'reader_config() keeps D03''s four keys (step 13), with D08''s comments_enabled', $q$select string_agg(k, ',' order by k) from jsonb_object_keys(public.reader_config()) as k$q$, 'comments_enabled,default_coins_per_episode,min_supported_app_version,poster_cdn_domain,social_proof'),
       ('has_active_plan', 'owner', 'has_active_plan() is byte for byte as 20261002120000 made it', $q$select md5(pg_get_functiondef('public.has_active_plan()'::regprocedure))$q$, 'cf1d2c41fa360b1b6e0a86f4517d9dfd')
     ) as v(tbl, caller, check_name, sql, expected)) x;
 
