@@ -6,7 +6,10 @@ import {
   LayoutGrid,
   BookOpen,
   Clapperboard,
+  Coins,
+  LifeBuoy,
   Settings,
+  SlidersHorizontal,
   Tags,
   type LucideIcon,
 } from "lucide-react";
@@ -18,6 +21,9 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutGrid },
   { href: "/series", label: "Series", icon: Clapperboard },
   { href: "/tags", label: "Tags", icon: Tags },
+  { href: "/money", label: "Money", icon: Coins },
+  { href: "/viewers", label: "Viewer support", icon: LifeBuoy },
+  { href: "/app-settings", label: "App settings", icon: SlidersHorizontal },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
