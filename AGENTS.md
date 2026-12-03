@@ -83,6 +83,13 @@ Added 2026-12-02 by prompt D02 of the app repository's micro-drama series. On 20
   - **The counts are triggers'** (`count_comment()`, `count_comment_likes()`, `count_comment_reports()`): each locks the row that holds the count `for no key update`, then recounts in a later statement. Never `for update`, and never both in one statement. `episodes_catalog.comment_count` (its eleventh column) reads them; a comment never writes `episodes`, so it sends no catalogue broadcast.
   - **`delete_viewer_rows(p_user_id)`** (service_role) deletes a viewer's rows from the sixteen micro-drama tables. **Every later table that holds a viewer's id joins it in its own migration;** the verify script compares the two.
   - **Verify** with `npx supabase db query --linked -f supabase/verify/drama_comments.sql` (569 checks). The app's AGENTS.md, Decisions — 2026-12-02, "D08 as built", has the full record.
+- **The series and tag screens are built** (D11, 2026-12-03; A8 to A10 in Screen Inventory). Dashboard code only: no table, policy, function or bucket changed.
+  - **Where it is:** reads in `lib/series-queries.ts` (apart from `lib/queries.ts`, which now exports `withRetry()` and `fail()`), actions in `app/actions/series.ts` and `tags.ts`, and pure rules in `lib/series-schema.ts` (the one schema the editor's form and `updateSeries()` share), `lib/series-rules.ts` (the publish checklist and the free-count rule, shared by the screen and the actions) and `lib/slug.ts`. D12 adds its episode reads to `lib/series-queries.ts`.
+  - **An embed of a video must name its foreign key:** `video_assets!episodes_video_asset_id_fkey(status)`. `episodes` points at `video_assets` twice, so without it the API answers 300 (`PGRST201`).
+  - **The activity log:** `logActivity()` takes `seriesId`. A deleted series' entry carries none, because its key would refuse one. Tags' entries carry none. `activityGroupLabel()` says "chapters" only for messages that begin "Chapter n", and "… · 3 times" for any other repeat.
+  - **The owner's decisions it holds:** every series is Mature 18+ (shown, never chosen); "AI-made" is not offered before the owner allows AI-made series; a tag with the same name is refused; a series is deleted only while it has no episodes, a tag only while no series uses it.
+  - **Left for D12:** the two `TODO(dashboard-episodes)` rows of the Publishing card, `logActivity()`'s `episodeId`, and `/series?new=1`.
+  - The app's AGENTS.md, Decisions — 2026-12-03, "D11 as built", has the full record.
 
 ---
 
@@ -281,6 +288,8 @@ Controller → useController → register → updateValidAndValue
 | `router.refresh()` | Async and wrapped in Next's own router transition. Never a synchronous trigger. |
 | `useWatch` re-renders on keystroke | Would fire while typing; this warning fired only after Save. Confirmed by user repro. |
 
+**A third way in, found 2026-12-03 (D11): a field that mounts after the form does.** `{isDubbed && <FormField …/>}` registers its `Controller` during that render, and `register → updateValidAndValue → _setValid → _updateIsValidating` publishes to the component that called `useForm`. Keep such a field mounted and hide it (`className="hidden"`), as the series editor's Audio language does.
+
 **Deferring is not fixing.** A `queueMicrotask(() => form.reset(values))` version shipped briefly and appeared to help. The next stack contained `processRootScheduleInMicrotask` — React flushing the same cascade *inside the microtask the fix had created*. It relocated the collision to a different tick. **Treat `queueMicrotask` / `setTimeout` / "defer it" as a smell whenever the root cause is not yet identified**: symptoms move, evidence gets muddier, and a testing round is burned.
 
 ---
@@ -411,7 +420,7 @@ JetBrains Mono for durations, file names, byte sizes and IDs.
 
 Breadcrumb row sits inside the main area, not in the sidebar.
 
-Sidebar order is fixed: **Dashboard, Stories, Settings**. (Uploads was removed from the sidebar — see A6/A7 below.)
+Sidebar order is fixed: **Dashboard, Series, Tags, Settings**, then a group headed **Legacy (read and listen)** holding **Stories** (D11, 2026-12-03). The group's label is `text-helper text-white/60`, the menu's own colour: `/40` is 3.8:1 on the sidebar. Settings stays in the main group because it holds the Team and Account cards, which aren't legacy. D13 and D14 add their items above the Legacy group, each with its screen. (Uploads was removed from the sidebar — see A6/A7 below.)
 
 **The sidebar header is the mark plus the wordmark (2026-09-19).** A 24px logo sits before the `Talebrim` text, 8px gap. Two details are load-bearing and easy to undo by accident: the image takes `alt=""` because the wordmark beside it already reads the name — a real alt makes a screen reader announce "Talebrim" twice — and it takes `rounded-[5px]` because the artwork is drawn on its own dark tile with rounded corners, so a square image against the sidebar shows a visible corner mismatch. The same artwork is the favicon (`app/favicon.ico`, four resolutions at 16/32/48/64).
 
@@ -548,6 +557,26 @@ Dropzone accepting a folder of `.txt` / `.docx` / `.md`. A filename-to-chapter m
 Without this, seeding an 85–200 chapter serial is not viable — this was previously called the highest-value remaining screen, and that assessment stood until prompt 10 built it.
 
 **It has no target-book select, deliberately.** The screen mounts under the book, so the target is a route parameter rather than a form field. That deletes the original spec's Step 1 card, its `Choose a target book first` disabled state, and the class of error where an operator imports 148 chapters into the wrong serial. Reached from the Chapters card's `Import chapters` button and its empty state, never from a sidebar.
+
+**A8 · Series** (route `/series`, component `series-table.tsx`; D11)
+
+Breadcrumb and title `Series`, ember `New series`: a dialog asking for the title only. It creates a draft with `app_config`'s defaults and opens the editor.
+
+A title search and a status filter (All, Draft, Published): the plan asks for filters here, unlike A2's search-only rule. Columns: the 40 × 60 poster, the title in full, a status pill, episodes as `ready / total` (warn while short), free episodes, the price in coins, the first-published date (UTC). A row opens the editor; `⋯` holds Open and Delete series, which is off while it has episodes and says why. Footer count. A plain `<Table>`, not TanStack: two conditions over one list, and its hook would add a lint warning.
+
+**A9 · Series editor** (route `/series/<id>`, component `series-editor.tsx`; D11)
+
+Breadcrumb `Series / <title>`, `← Back to Series`, a 2:1 layout, one form over Series details and Pricing. Save as A3's. An address that isn't a uuid, or names no row, is "Series not found", never a failed read.
+
+Left, **Series details**: Title; Slug (mono, editable until the first publish, then read-only); Logline (120); Synopsis (600); Tags (chips in order, the first active one marked Main, "Make main" on the others, a turned-off one muted and removable); Maturity (read-only: Mature 18+); Original language, Dubbed and, while it is on, Audio language (`data/languages.ts`); Production type; Release status; Editorial order.
+
+Right, **Poster** (Upload Rules, "Posters") and **Pricing** (coins per episode, free episodes). A save that changes the free count lists the episodes out of step and asks: "Apply to n episodes" or "Keep them as they are". Nothing else changes an existing episode's access.
+
+Below, full width, **Publishing**: the status pill, the checklist (poster, a ready episode, a free episode 1), warnings that don't block, and Publish or Take down. The only place a series' status changes; the server checks the list again. One ember at a time: Save while there are changes, otherwise Publish.
+
+**A10 · Tags** (route `/tags`, component `tags-screen.tsx`; D11)
+
+Ember `New tag` (Label, Kind, Order). Two cards, Genres and Tropes: label, slug (mono, made once), order, used by, an Active switch, and `⋯` with Edit and Delete (off while a series uses the tag, saying why). A turned-off tag stays listed, muted, and leaves the app and the picker at once.
 
 > **Uploads removed from the sidebar.** Both `/uploads` and `/uploads/bulk-import` were empty placeholder pages (a title and breadcrumb, no actual content) — A6/A7 above were "approved, not yet designed/built" specs that never got implemented behind them. The sidebar link, the `Uploads` nav item, both route files, and the two "Use bulk import" links that pointed at the bulk-import placeholder (Manuscript card's too-few-sections message, and the unlinked `/books/<id>/chapters/new` page) were all removed, since a nav item and links pointing at nothing is worse than not having them. The Stories list already shows per-story chapter/audio completion ratios, which covers the "what's been uploaded" need this screen would have shown at a glance. If A6/A7 are built later, re-add the sidebar item and route files together — do not leave a nav item pointing at an empty page again.
 
@@ -987,6 +1016,15 @@ Standard uploads, direct to storage rather than through a route handler.
 - **Every cover upload sends `Cache-Control: max-age=31536000`** (`COVER_CACHE_CONTROL`), and Storage serves it back. A cover path is never reused, so a year is safe. Without the header Storage stores `no-cache`: Supabase's CDN missed on every request, and a browser re-checked each cover on every view. Storage's CORS allows the header.
 - Supabase's on-the-fly image transformations (`/storage/v1/render/image/`) would resize per screen, but they are a paid-plan feature and answer `403 FeatureNotEnabled` on this project.
 - **The three live covers were replaced on 2026-09-25**, with the owner's approval, by a one-off script using the service-role key. It was not added to the repo. Each became a WebP at quality 85 and the same 848×1264, 1.58–1.72 MB → 123–150 KB, uploaded with the one-year header to a new path. The script checked each new file loaded before pointing the book at it, logged "`<title>` — cover updated", and deleted the old PNG. Afterwards the CDN answered HIT for all three.
+
+### Posters
+
+Cover images' rules and code path, for the public `posters` bucket (D11, `components/series/poster-card.tsx`), with these differences:
+
+- **WebP only.** The bucket takes nothing else, so `prepareCover(file, { webpOnly: true })` keeps the WebP even when it is larger than the original. An image that can't be read, or a browser that can't encode WebP (Safari), is refused in words before any upload.
+- **2:3.** An image more than 2% off gets a note, never a refusal. The stored size in pixels is all the row keeps, so the card shows no file name or bytes.
+- **A new `<seriesId>/<uuid>.webp` path every time,** never reused or upserted. The row is pointed at the new object first; then the old one is deleted, its path read on the server and never taken from the browser. Deleting a series deletes its poster.
+- **Retry sends the same prepared file again;** "Choose another file" is the other way out.
 
 ### Scripts
 
