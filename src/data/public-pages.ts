@@ -20,8 +20,8 @@ export const SUPPORT_EMAIL = "support@nouvrix.com";
  * Who provides Talebrim (the owner, 2026-10-02): Nouvrix LLC, registered in
  * North Carolina, United States, whose law governs the Terms.
  */
-const OPERATOR = "Nouvrix LLC";
-const OPERATOR_FULL = `${OPERATOR}, a limited liability company registered in North Carolina, United States`;
+export const OPERATOR = "Nouvrix LLC";
+export const OPERATOR_FULL = `${OPERATOR}, a limited liability company registered in North Carolina, United States`;
 
 /** The footer's line under the links, on every page. */
 export const OPERATOR_LINE = `Talebrim is provided by ${OPERATOR}, North Carolina, United States.`;
@@ -42,7 +42,8 @@ export type PublicSection = {
 };
 
 export type PublicDocument = {
-  path: "/terms" | "/privacy" | "/help" | "/delete-account";
+  /** `/community-guidelines` is D15's draft until D34 publishes it. */
+  path: "/terms" | "/privacy" | "/help" | "/delete-account" | "/community-guidelines";
   title: string;
   /** The footer's short name for it. */
   navLabel: string;
@@ -56,20 +57,22 @@ export type PublicDocument = {
 
 const UPDATED = "2 October 2026";
 
-function email(subject?: string): Inline {
+// The helpers are exported for the drafts (`data/public-pages-draft.ts`, D15).
+
+export function email(subject?: string): Inline {
   const query = subject ? `?subject=${encodeURIComponent(subject)}` : "";
   return { text: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}${query}` };
 }
 
-function p(...content: Inline[]): Block {
+export function p(...content: Inline[]): Block {
   return { kind: "paragraph", content };
 }
 
-function list(...items: Inline[][]): Block {
+export function list(...items: Inline[][]): Block {
   return { kind: "list", items };
 }
 
-function steps(...items: Inline[][]): Block {
+export function steps(...items: Inline[][]): Block {
   return { kind: "steps", items };
 }
 

@@ -6,8 +6,9 @@ import { OPERATOR_LINE, PUBLIC_PAGES, SUPPORT_EMAIL } from "@/data/public-pages"
 /**
  * talebrim.com's public pages: Terms, Privacy, Help and account deletion, for
  * the mobile app's readers and its Google Play listing. Outside `(dashboard)`,
- * so `requireAdmin()` never runs here, and `proxy.ts` guards nothing by design:
- * these need no sign-in. A single readable column on the dashboard's own
+ * so `requireAdmin()` runs here only on the drafts' preview (`drafts/[page]`,
+ * D15), and `proxy.ts` guards nothing by design: these need no sign-in. A
+ * single readable column on the dashboard's own
  * tokens, sized for a phone first, since readers open them from the app.
  */
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
