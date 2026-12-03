@@ -90,6 +90,12 @@ Added 2026-12-02 by prompt D02 of the app repository's micro-drama series. On 20
   - **The owner's decisions it holds:** every series is Mature 18+ (shown, never chosen); "AI-made" is not offered before the owner allows AI-made series; a tag with the same name is refused; a series is deleted only while it has no episodes, a tag only while no series uses it.
   - **Left for D12:** the two `TODO(dashboard-episodes)` rows of the Publishing card, `logActivity()`'s `episodeId`, and `/series?new=1`.
   - The app's AGENTS.md, Decisions — 2026-12-03, "D11 as built", has the full record.
+- **Money, App settings and Viewer support are built** (D13, 2026-12-03; A11 to A13 in Screen Inventory). Dashboard code only: no table, policy, function or bucket changed. Built before D09, D10 and D12, at the owner's word.
+  - **Where it is:** reads in `lib/money-queries.ts` (`getAppConfig`, `getCoinPacks`, `getRewardTasks`, `getViewerSummary`); the shared schemas in `lib/money-schema.ts` (the forms and the actions validate with the same ones, all strict); `lib/app-version.ts`; actions in `app/actions/money.ts`, `app-config.ts` and `viewers.ts`; types in `types/money.ts`.
+  - **An update asks for its row back** (`.select(…).maybeSingle()`): an update RLS filters out answers 200 with no row, and that is never reported as a save.
+  - **`admin_viewer_summary()` generates as `Json`:** it is parsed with zod, and a shape the screen doesn't expect is a failed read, never an empty viewer.
+  - **For D14:** `updateAppConfig` and App settings' one form take the Comments card; the menu's Moderation goes after Viewer support.
+  - The app's AGENTS.md, Decisions — 2026-12-03, "D13 as built", has the full record.
 
 ---
 
@@ -420,7 +426,7 @@ JetBrains Mono for durations, file names, byte sizes and IDs.
 
 Breadcrumb row sits inside the main area, not in the sidebar.
 
-Sidebar order is fixed: **Dashboard, Series, Tags, Settings**, then a group headed **Legacy (read and listen)** holding **Stories** (D11, 2026-12-03). The group's label is `text-helper text-white/60`, the menu's own colour: `/40` is 3.8:1 on the sidebar. Settings stays in the main group because it holds the Team and Account cards, which aren't legacy. D13 and D14 add their items above the Legacy group, each with its screen. (Uploads was removed from the sidebar — see A6/A7 below.)
+Sidebar order is fixed: **Dashboard, Series, Tags, Money, Viewer support, App settings, Settings**, then a group headed **Legacy (read and listen)** holding **Stories** (D11, 2026-12-03; D13 added Money, Viewer support and App settings the same day). The group's label is `text-helper text-white/60`, the menu's own colour: `/40` is 3.8:1 on the sidebar. Settings stays in the main group because it holds the Team and Account cards, which aren't legacy. D14 adds Moderation after Viewer support. (Uploads was removed from the sidebar — see A6/A7 below.)
 
 **The sidebar header is the mark plus the wordmark (2026-09-19).** A 24px logo sits before the `Talebrim` text, 8px gap. Two details are load-bearing and easy to undo by accident: the image takes `alt=""` because the wordmark beside it already reads the name — a real alt makes a screen reader announce "Talebrim" twice — and it takes `rounded-[5px]` because the artwork is drawn on its own dark tile with rounded corners, so a square image against the sidebar shows a visible corner mismatch. The same artwork is the favicon (`app/favicon.ico`, four resolutions at 16/32/48/64).
 
@@ -577,6 +583,23 @@ Below, full width, **Publishing**: the status pill, the checklist (poster, a rea
 **A10 · Tags** (route `/tags`, component `tags-screen.tsx`; D11)
 
 Ember `New tag` (Label, Kind, Order). Two cards, Genres and Tropes: label, slug (mono, made once), order, used by, an Active switch, and `⋯` with Edit and Delete (off while a series uses the tag, saying why). A turned-off tag stays listed, muted, and leaves the app and the picker at once.
+
+**A11 · Money** (route `/money`, component `money/money-screen.tsx`; D13)
+
+One column, 720px at most. The header's ember `Save changes` saves one form of three cards: **Daily reward** (Day 1 to Day 7, the streak savers a week; the week's total and the watching cap worked out from the fields, never stored), **Free after a wait** (a switch, the hours, 1 to 168) and **Coins** (the days before earned coins expire; the rest-of-series discount, 0 to 50%). Each helper says when a change takes effect. Above the form, **Coin packs**; below it, **Reward tasks**: each a table with an On switch and Edit, and an outlined Add button opening a dialog. Both cards sit outside the form, so a dialog's submit never reaches it.
+
+- **Packs and tasks are never deleted, only turned off, and a pack's product id or a task's slug never changes once saved.** The stores know a pack by its id (Apple never lets one be used again), late purchases and refunds find it by it, and `task_claims` points at a task's slug. Product ids are `^[a-z][a-z0-9_]{0,99}$` and slugs `^[a-z][a-z0-9_]{1,39}$`, narrower than the database's checks. New packs and tasks are saved off.
+- **No price anywhere**: no column, field or figure, only the note "Prices are set in Google Play and the App Store, never here." Every schema is strict, so an unknown field is refused.
+- **Asks first:** a saved pack's coins changed ("The next purchase credits the new number. Change the store product's name to match."), a pack turned off, a saved task's cadence changed ("Everyone who has claimed this task can claim it again.").
+- **Refused by the action:** a second active first top-up pack (the database's index, in words), a second daily watching task on (each pays up to the cap). A "Follow series" task is once only: `follows` counts the follows a viewer has now, so a daily one would pay every day for the same follows.
+
+**A12 · App settings** (route `/app-settings`, component `app-settings/app-settings-screen.tsx`; D13)
+
+What the app reads through `reader_config()`, under "What the Talebrim app reads. Your team and account are in Settings." One form, ember `Save changes`: **Defaults for new series** (free episodes, coins per episode; D11 copies them in), **Posters** (the address, read-only: a new host also needs `next.config.ts`), **The app** (the minimum version, `1.2.3` or empty; raising it asks first) and **Social proof** (one field per key, "(v1.1)" on the Rising and Top 10 thresholds; written back merged over the stored object, so an unknown key is never lost). D14 adds a Comments card to this form and to `updateAppConfig`.
+
+**A13 · Viewer support** (routes `/viewers` and `/viewers/<id>`, components `viewers/`; D13)
+
+`/viewers`: a Clerk user id field and ember `Look up`; by Clerk id only, never email. `/viewers/<id>` (it calls `requireAdmin()` itself, beside the Clerk lookup) asks Clerk only whether the account exists, then shows `admin_viewer_summary()`: **Coins** (available, bought, earned, debt, auto-unlock, the first purchase, the next five earned lots to expire), **Lots**, **History**, **Unlocks** and **Plan**. Series titles and episode numbers are read by id; times are UTC, written the same on server and browser. No email, name or photo. No ember: outlined `Adjust coins` opens Add or Remove, the amount, Bought or Earned, and a required reason (500 at most), then a confirm naming it all. It calls `admin_adjust_coins()` only, which writes the history and the activity entry itself: the action logs nothing. A Clerk 404 with no rows is "No Talebrim account has this id"; a 404 with rows, or any other Clerk failure, shows the rows with a warning and no Adjust.
 
 > **Uploads removed from the sidebar.** Both `/uploads` and `/uploads/bulk-import` were empty placeholder pages (a title and breadcrumb, no actual content) — A6/A7 above were "approved, not yet designed/built" specs that never got implemented behind them. The sidebar link, the `Uploads` nav item, both route files, and the two "Use bulk import" links that pointed at the bulk-import placeholder (Manuscript card's too-few-sections message, and the unlinked `/books/<id>/chapters/new` page) were all removed, since a nav item and links pointing at nothing is worse than not having them. The Stories list already shows per-story chapter/audio completion ratios, which covers the "what's been uploaded" need this screen would have shown at a glance. If A6/A7 are built later, re-add the sidebar item and route files together — do not leave a nav item pointing at an empty page again.
 
