@@ -8,6 +8,7 @@ import {
   Clapperboard,
   Coins,
   LifeBuoy,
+  MessageSquareWarning,
   Settings,
   SlidersHorizontal,
   Tags,
@@ -23,6 +24,8 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/tags", label: "Tags", icon: Tags },
   { href: "/money", label: "Money", icon: Coins },
   { href: "/viewers", label: "Viewer support", icon: LifeBuoy },
+  // No count badge: Home carries the count (D14).
+  { href: "/moderation", label: "Moderation", icon: MessageSquareWarning },
   { href: "/app-settings", label: "App settings", icon: SlidersHorizontal },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

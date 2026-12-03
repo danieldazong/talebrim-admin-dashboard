@@ -18,8 +18,11 @@ import {
   RecentActivityFallback,
   RecentActivityList,
 } from "@/components/shell/recent-activity-card";
+import { ReportsWaitingRow } from "@/components/shell/reports-waiting-row";
 import { serverSupabase } from "@/lib/server-supabase";
 import { getDashboardCounts, getNeedsAttention } from "@/lib/queries";
+import { getReportsWaiting } from "@/lib/moderation-queries";
+import { ageLabel, olderThanADay } from "@/lib/age";
 import { audioCoverage, groupAttentionByBook } from "@/lib/catalog";
 
 /**
@@ -127,10 +130,12 @@ export default async function DashboardPage() {
   // Recent activity is deliberately NOT awaited here. It streams inside its own
   // Suspense boundary below, so the tiles and the work queue — the reason an
   // operator opens this screen — no longer wait on a third round trip.
-  const [counts, attention] = await Promise.all([
+  const [counts, attention, reports] = await Promise.all([
     getDashboardCounts(client),
     getNeedsAttention(client),
+    getReportsWaiting(client),
   ]);
+  const oldestReport = reports.ok ? reports.data.oldestReportedAt : null;
 
   // A failed count is not an empty catalog.
   //
@@ -164,6 +169,52 @@ export default async function DashboardPage() {
           </Button>
         }
       />
+
+      {/*
+        The micro-drama's attention list (architecture § 14.2). D14 made it,
+        before D12, with its one row: the comments viewers reported. D12 adds
+        its four kinds, each read beside this one; "Nothing needs attention"
+        shows only when every read succeeded ("A failed read must not become a
+        confident lie").
+      */}
+      <div className="card">
+        <div className="card__header p-6 pb-4">
+          <h2 className="card__header-title">Series: needs attention</h2>
+        </div>
+        {!reports.ok ? (
+          <div className="px-6 pb-6">
+            <QueryErrorCard
+              title="Couldn't load the reports"
+              message={reports.error}
+              kind={reports.kind}
+              retryHref="/"
+            />
+          </div>
+        ) : reports.data.count > 0 && oldestReport ? (
+          <div className="overflow-y-auto" style={{ maxHeight: QUEUE_MAX_HEIGHT }}>
+            <Table>
+              <TableHeader className="sticky top-0 z-10 bg-card">
+                <TableRow>
+                  <TableHead>What</TableHead>
+                  <TableHead>Waiting</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <ReportsWaitingRow
+                  count={reports.data.count}
+                  oldest={ageLabel(oldestReport)}
+                  overADay={olderThanADay(oldestReport)}
+                />
+              </TableBody>
+            </Table>
+          </div>
+        ) : (
+          <div className="px-6 pb-6">
+            <span className="status-pill status-pill--ok w-fit">Nothing needs attention</span>
+          </div>
+        )}
+      </div>
 
       {counts.ok ? (
         <div className="grid grid-cols-3 gap-6">

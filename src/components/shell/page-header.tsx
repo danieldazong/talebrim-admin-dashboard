@@ -10,7 +10,8 @@ export function PageHeader({
 }: {
   breadcrumbs: BreadcrumbItem[];
   title: string;
-  subLine?: string;
+  /** Text, or a line holding a link (Moderation's "Change in App settings"). */
+  subLine?: React.ReactNode;
   action?: React.ReactNode;
   /**
    * An explicit way back, for screens deep enough that the breadcrumb alone

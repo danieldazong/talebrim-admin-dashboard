@@ -41,7 +41,7 @@ export const SOCIAL_PROOF_KEYS = [
 
 export type SocialProofKey = (typeof SOCIAL_PROOF_KEYS)[number];
 
-/** app_config's one row, without the comment columns (D14's). */
+/** app_config's one row, without the comment columns (D14's CommentSettings). */
 export type AppConfig = {
   defaultFreeEpisodes: number;
   defaultCoinsPerEpisode: number;

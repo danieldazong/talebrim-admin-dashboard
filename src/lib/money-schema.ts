@@ -3,9 +3,9 @@ import { APP_VERSION_PATTERN } from "@/lib/app-version";
 
 // The Money, App settings and Viewer support forms and their server actions
 // validate with these schemas, so a field a form accepts is never one the
-// server refuses. They repeat the database's checks (D03, D05, D06) so an error
-// shows beside its field; the database stays the boundary. Every schema is
-// strict: an unknown field, a price say, is refused.
+// server refuses. They repeat the database's checks (D03, D05, D06, D08) so an
+// error shows beside its field; the database stays the boundary. Every schema
+// is strict: an unknown field, a price say, is refused.
 
 /** Nine digits always fit an integer column. */
 const NINE_DIGITS = 999_999_999;
@@ -127,6 +127,49 @@ export function watchingTaskCap(ladder: number[]): number {
 
 const socialProofCount = (label: string) => wholeNumber(1, label);
 
+/** A blocked entry longer than this is no word or phrase (*proposed* at D14's build). */
+export const BLOCKED_WORD_MAX_LENGTH = 100;
+/** Each post checks every entry, so the list stays a list (*proposed* at D14's build). */
+export const BLOCKED_WORDS_MAX = 2_000;
+
+/**
+ * The Blocked words box as the stored list (D14): each line read as the
+ * filter reads an entry (comment_checked_text(): no zero-width characters,
+ * runs of spaces as one, trimmed), without empty lines and repeats. A repeat
+ * in another case is one too, since the filter matches in any case.
+ */
+export function parseBlockedWords(text: string): string[] {
+  const seen = new Set<string>();
+  const words: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const entry = line
+      .replace(/[​-‍⁠﻿]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const key = entry.toLowerCase();
+    if (entry === "" || seen.has(key)) continue;
+    seen.add(key);
+    words.push(entry);
+  }
+  return words;
+}
+
+const blockedWordsSchema = z.string().superRefine((text, ctx) => {
+  const words = parseBlockedWords(text);
+  if (words.length > BLOCKED_WORDS_MAX) {
+    ctx.addIssue({
+      code: "custom",
+      message: `Keep the list to ${formatted(BLOCKED_WORDS_MAX)} lines`,
+    });
+  }
+  if (words.some((word) => word.length > BLOCKED_WORD_MAX_LENGTH)) {
+    ctx.addIssue({
+      code: "custom",
+      message: `Keep each line to ${BLOCKED_WORD_MAX_LENGTH} characters`,
+    });
+  }
+});
+
 export const appConfigSchema = z.strictObject({
   // The same bounds as the series editor's, so a default never exceeds what a
   // series accepts.
@@ -146,6 +189,15 @@ export const appConfigSchema = z.strictObject({
     rising_top_percent: wholeNumber(1, "the percent", 100),
     rising_min_viewers_24h: socialProofCount("the viewers"),
     top_in_tag_min_series: socialProofCount("the series"),
+  }),
+  /** D14's card: app_config's comment columns (D08). */
+  comments: z.strictObject({
+    enabled: z.boolean(),
+    autoHideReports: wholeNumber(1, "the reports"),
+    limitPerMinute: wholeNumber(1, "comments per minute"),
+    limitPerDay: wholeNumber(1, "comments per day"),
+    /** The text box, one word or phrase per line; the action stores parseBlockedWords() of it. */
+    blockedWords: blockedWordsSchema,
   }),
 });
 

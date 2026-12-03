@@ -41,7 +41,7 @@ function readSocialProof(stored: unknown): Record<SocialProofKey, number | null>
   return values;
 }
 
-/** app_config's one row, without the comment columns (D14's). */
+/** app_config's one row, without the comment columns: getCommentSettings() reads those (D14). */
 export async function getAppConfig(client: Client): Promise<QueryResult<AppConfig>> {
   const { data, error } = await withRetry(() =>
     client.from("app_config").select(CONFIG_COLUMNS).eq("id", 1).maybeSingle(),
