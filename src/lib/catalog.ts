@@ -237,10 +237,17 @@ export function groupActivity(
   return days;
 }
 
-/** "6 chapters set locked" for a run; the original message for a single. */
+/**
+ * "6 chapters set locked" for a run of chapters, "Moon Bride — series updated ·
+ * 3 times" for a run of anything else, and the original message for a single.
+ */
 export function activityGroupLabel(group: ActivityGroup): string {
   if (group.count === 1) return group.message;
-  return `${group.count} chapters ${activityKind(group.message)}`;
+  const kind = activityKind(group.message);
+  // activityKind() only strips a leading chapter reference, so an unchanged
+  // message is not about a chapter.
+  if (kind === group.message) return `${group.message} · ${group.count} times`;
+  return `${group.count} chapters ${kind}`;
 }
 
 export function chaptersNeedingAttention(

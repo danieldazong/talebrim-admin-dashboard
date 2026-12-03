@@ -51,7 +51,7 @@ export type QueryResult<T> =
  *    message was empty that promise was visibly broken. A full sentence
  *    degrades gracefully even if an empty message ever slips through again.
  */
-function fail(
+export function fail(
   context: string,
   error: { code?: string; message: string },
 ): { ok: false; error: string; kind: DbErrorKind } {
@@ -117,7 +117,7 @@ const SKEW_RETRY_DELAY_MS = 3_000;
  * one. Reads are safe to repeat; writes are not. Keeping it here, in the read
  * module, makes that boundary explicit — see AGENTS.md, Performance Rules.
  */
-async function withRetry<T extends { error: { message: string } | null }>(
+export async function withRetry<T extends { error: { message: string } | null }>(
   run: () => PromiseLike<T>,
 ): Promise<T> {
   let result = await run();

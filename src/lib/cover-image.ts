@@ -54,8 +54,15 @@ function toWebp(canvas: HTMLCanvasElement): Promise<Blob | null> {
  * Keeps the original when the browser can't encode WebP (Safari hands back a
  * PNG instead), when the WebP is no smaller and no resize was needed (an
  * already optimised file), or when the image can't be decoded at all.
+ *
+ * `webpOnly` is for the `posters` bucket, which takes nothing else: the WebP is
+ * kept even when it is no smaller. The caller still refuses a result that isn't
+ * WebP (the browser can't encode it) or has no width (it can't be decoded).
  */
-export async function prepareCover(source: File): Promise<PreparedCover> {
+export async function prepareCover(
+  source: File,
+  { webpOnly = false }: { webpOnly?: boolean } = {},
+): Promise<PreparedCover> {
   const url = URL.createObjectURL(source);
   try {
     const image = await loadImage(url);
@@ -75,7 +82,7 @@ export async function prepareCover(source: File): Promise<PreparedCover> {
 
     const blob = await toWebp(canvas);
     if (!blob || blob.type !== "image/webp") return original;
-    if (scale === 1 && blob.size >= source.size) return original;
+    if (!webpOnly && scale === 1 && blob.size >= source.size) return original;
 
     const baseName = source.name.replace(/\.[^.]*$/, "") || "cover";
     return {

@@ -17,12 +17,13 @@ export async function logActivity(
   client: SupabaseClient<Database>,
   actorId: string,
   message: string,
-  refs?: { bookId?: string; chapterId?: string },
+  refs?: { bookId?: string; chapterId?: string; seriesId?: string },
 ): Promise<void> {
   await client.from("activity_log").insert({
     actor_id: actorId,
     message,
     book_id: refs?.bookId ?? null,
     chapter_id: refs?.chapterId ?? null,
+    series_id: refs?.seriesId ?? null,
   });
 }
