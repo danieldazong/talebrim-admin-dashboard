@@ -13,7 +13,8 @@
 // In order:
 //   1. The body: a known topic, a message of 1 to 4000 characters, and short
 //      context strings (the app's version, the platform and its version, the
-//      phone's model). 400 otherwise.
+//      phone's model, and since D20 the episode a report is about). 400
+//      otherwise.
 //   2. The account, from Clerk: its primary email, its name, and when it last
 //      sent messages (its private metadata, which only the server can see).
 //      More than 5 in the last hour: 429, with Retry-After.
@@ -28,7 +29,9 @@
 //
 // It stores nothing in the database and writes nothing the dashboard owns.
 // The app (`lib/support.ts`) keeps its own copy of the topics and the length
-// limit: change both together.
+// limit: change both together. The micro-drama app (D20) sends `watching`,
+// `coins`, `account` and `other`; the read-and-listen app's `reading`,
+// `downloads` and `subscription` stay accepted for its older builds.
 //
 // Secrets, none of which leave this function: CLERK_SECRET_KEY and
 // CLERK_ISSUER (shared with delete-account; both change together at the
@@ -54,11 +57,14 @@ const CLOCK_TOLERANCE_SECONDS = 5;
 
 /** The app's topics (`lib/support.ts`), with the words the email uses. */
 const TOPICS: Record<string, string> = {
+  watching: "Watching",
+  coins: "Coins and Unlimited",
   account: "Account",
+  other: "Something else",
+  // The read-and-listen app's, for older builds.
   reading: "Reading & listening",
   downloads: "Downloads",
   subscription: "Subscription",
-  other: "Something else",
 };
 const MESSAGE_MAX = 4000;
 /** Each context string, at most. */
@@ -72,6 +78,9 @@ type Context = {
   platform: string | null;
   osVersion: string | null;
   deviceModel: string | null;
+  /** The episode a report is about (D20's "Report a problem"): the series' id and the episode's number. */
+  seriesId: string | null;
+  episodeNumber: string | null;
 };
 
 type Account = {
@@ -107,8 +116,9 @@ async function verifiedClaims(request: Request, issuer: string): Promise<JWTPayl
   }
 }
 
-/** A short, single-line string from the app, or null. */
+/** A short, single-line string from the app, or null. A whole number (the episode's) reads as its digits. */
 function contextText(value: unknown): string | null {
+  if (typeof value === "number") return Number.isInteger(value) && value > 0 ? String(value) : null;
   if (typeof value !== "string") return null;
   // Control characters never belong in the email's footer.
   // deno-lint-ignore no-control-regex
@@ -134,6 +144,8 @@ function parseBody(body: unknown): { topic: string; message: string; context: Co
       platform: contextText(raw.platform),
       osVersion: contextText(raw.osVersion),
       deviceModel: contextText(raw.deviceModel),
+      seriesId: contextText(raw.seriesId),
+      episodeNumber: contextText(raw.episodeNumber),
     },
   };
 }

@@ -15,6 +15,9 @@ export type Device = {
   platform: string | null;
   osVersion: string | null;
   deviceModel: string | null;
+  /** The episode a report is about (D20): both or neither make the "Episode" row. */
+  seriesId: string | null;
+  episodeNumber: string | null;
 };
 
 export type EmailInput = {
@@ -35,14 +38,15 @@ function excerptOf(message: string, max: number): string {
 
 const PLATFORMS: Record<string, string> = { android: "Android", ios: "iOS", web: "Web" };
 
-/** "Talebrim 1.0.0 (build 1)" and "itel A662LM · Android 12", or null for nothing known. */
-function appAndDevice(device: Device): { app: string | null; phone: string | null } {
+/** "Talebrim 1.0.0 (build 1)", "itel A662LM · Android 12" and "Series <id> · episode 7", or null for nothing known. */
+function appAndDevice(device: Device): { app: string | null; phone: string | null; episode: string | null } {
   const platform = device.platform ? (PLATFORMS[device.platform.toLowerCase()] ?? device.platform) : null;
   return {
     app: device.appVersion ? `Talebrim ${device.appVersion}${device.appBuild ? ` (build ${device.appBuild})` : ""}` : null,
     phone:
       [device.deviceModel, [platform, device.osVersion].filter(Boolean).join(" ") || null].filter(Boolean).join(" · ") ||
       null,
+    episode: device.seriesId && device.episodeNumber ? `Series ${device.seriesId} · episode ${device.episodeNumber}` : null,
   };
 }
 
@@ -63,7 +67,7 @@ const EMBER = "#e8663f";
 
 export function buildEmail({ userId, sender, topic, message, device }: EmailInput) {
   const subject = `${topic} — ${excerptOf(message, 60)}`;
-  const { app, phone } = appAndDevice(device);
+  const { app, phone, episode } = appAndDevice(device);
   const who = sender.name ?? sender.email ?? "a reader";
 
   const text = [
@@ -76,6 +80,7 @@ export function buildEmail({ userId, sender, topic, message, device }: EmailInpu
     `Email: ${sender.email ?? "None on the account"}`,
     `App: ${app ?? "Unknown"}`,
     `Device: ${phone ?? "Unknown"}`,
+    ...(episode ? [`Episode: ${episode}`] : []),
     `Account: ${userId}`,
     "",
     sender.email ? `Reply to this email to answer ${who} directly.` : "This account has no email to reply to.",
@@ -116,6 +121,7 @@ ${reply}
 <tr><td colspan="2" style="height:10px;"></td></tr>
 ${row("App", escapeHtml(app ?? "Unknown"))}
 ${row("Device", escapeHtml(phone ?? "Unknown"))}
+${episode ? row("Episode", escapeHtml(episode)) : ""}
 ${row("Account", `<span style="font-family:Menlo,Consolas,monospace;font-size:12px;">${escapeHtml(userId)}</span>`)}
 </table>
 </td></tr>
